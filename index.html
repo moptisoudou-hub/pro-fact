@@ -1,0 +1,993 @@
+import React, { useState, useEffect } from 'react';
+import { FaTachometerAlt, FaUsers, FaBoxes, FaFileInvoice, FaReceipt, FaCog, FaPlus, FaFileExcel, FaSearch, FaUpload, FaBuilding, FaTimes, FaEuroSign, FaExclamationTriangle } from 'react-icons/fa';
+
+const App = () => {
+  const [activeSection, setActiveSection] = useState('dashboard');
+  const [companySettings, setCompanySettings] = useState({
+    logo: null,
+    name: "FacturaPro",
+    tagline: "Gestion Commerciale Complète",
+    address: "123 Avenue des Entreprises, 75008 Paris",
+    phone: "+33 1 23 45 67 89",
+    email: "contact@facturapro.fr",
+    siret: "123 456 789 00012",
+    tva: "FR12 345 678 912",
+    currency: "EUR",
+    paymentTerms: "30 jours net",
+    invoiceFooter: "Garantie: 1 an sur tous les produits • Conditions de paiement: Chèque, Virement, Espèces"
+  });
+  
+  const [clients, setClients] = useState([
+    {
+      id: "CLI-001",
+      nom: "SARL TechnoPlus",
+      email: "contact@technoplus.fr",
+      telephone: "+33 1 23 45 67 89",
+      adresse: "123 Avenue des Champs, 75008 Paris",
+      solde: 0,
+      statut: "Actif"
+    },
+    {
+      id: "CLI-002", 
+      nom: "Entreprise ProService",
+      email: "info@proservice.fr",
+      telephone: "+33 1 98 76 54 32",
+      adresse: "456 Rue du Commerce, 69002 Lyon", 
+      solde: 1250.00,
+      statut: "Actif"
+    }
+  ]);
+
+  const [produits, setProduits] = useState([
+    {
+      id: "PROD-001",
+      nom: "Ordinateur Portable Pro",
+      reference: "PROD-001", 
+      prix: 899.00,
+      stock: 15,
+      garantie: "1 an",
+      statut: "En Stock"
+    },
+    {
+      id: "PROD-002",
+      nom: "Écran 24 pouces",
+      reference: "PROD-002",
+      prix: 199.00,
+      stock: 8,
+      garantie: "2 ans", 
+      statut: "En Stock"
+    }
+  ]);
+
+  const [factures, setFactures] = useState([
+    {
+      id: "FAC-2024-00123",
+      client: "SARL TechnoPlus",
+      date: "2024-12-01",
+      montant: 1250.00,
+      statut: "Payée"
+    },
+    {
+      id: "FAC-2024-00124",
+      client: "Entreprise ProService", 
+      date: "2024-12-05",
+      montant: 890.00,
+      statut: "En attente"
+    }
+  ]);
+
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showClientModal, setShowClientModal] = useState(false);
+  const [showLoading, setShowLoading] = useState(false);
+  const [toasts, setToasts] = useState([]);
+
+  // Mise à jour des aperçus du logo
+  const updateLogoPreviews = () => {
+    const logoElements = [
+      document.getElementById('logoPreview'),
+      document.getElementById('invoiceLogoPreview'),
+      document.getElementById('settingsLogoPreview')
+    ];
+    
+    const logoPlaceholders = [
+      document.getElementById('logoPlaceholder'),
+      document.getElementById('invoiceLogoPlaceholder'),
+      document.getElementById('settingsLogoPlaceholder')
+    ];
+
+    if (companySettings.logo) {
+      logoElements.forEach(preview => {
+        if (preview) {
+          preview.src = companySettings.logo;
+          preview.classList.remove('hidden');
+        }
+      });
+      logoPlaceholders.forEach(placeholder => {
+        if (placeholder) placeholder.classList.add('hidden');
+      });
+    } else {
+      logoElements.forEach(preview => {
+        if (preview) preview.classList.add('hidden');
+      });
+      logoPlaceholders.forEach(placeholder => {
+        if (placeholder) placeholder.classList.remove('hidden');
+      });
+    }
+  };
+
+  useEffect(() => {
+    updateLogoPreviews();
+    // Mettre à jour les éléments du DOM avec les paramètres de l'entreprise
+    const companyNameElement = document.getElementById('companyName');
+    const companyTaglineElement = document.getElementById('companyTagline');
+    const invoiceCompanyNameElement = document.getElementById('invoiceCompanyName');
+    const invoiceCompanyInfoElement = document.getElementById('invoiceCompanyInfo');
+    const invoiceFooterElement = document.getElementById('invoiceFooter');
+
+    if (companyNameElement) companyNameElement.textContent = companySettings.name;
+    if (companyTaglineElement) companyTaglineElement.textContent = companySettings.tagline;
+    if (invoiceCompanyNameElement) invoiceCompanyNameElement.textContent = companySettings.name;
+    if (invoiceCompanyInfoElement) invoiceCompanyInfoElement.textContent = companySettings.address + ' | ' + companySettings.phone;
+    if (invoiceFooterElement) invoiceFooterElement.textContent = companySettings.invoiceFooter;
+  }, [companySettings]);
+
+  // Gestion de l'upload du logo
+  const handleLogoUpload = (event) => {
+    const file = event.target.files[0];
+    if (file) {
+      if (file.size > 2 * 1024 * 1024) {
+        showToast("Le fichier est trop volumineux (max. 2MB)", "error");
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setCompanySettings(prev => ({ ...prev, logo: e.target.result }));
+        showToast("Logo téléchargé avec succès", "success");
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Fonction pour afficher une notification
+  const showToast = (message, type = 'info') => {
+    const toastId = Date.now();
+    setToasts(prev => [...prev, { id: toastId, message, type }]);
+    setTimeout(() => {
+      setToasts(prev => prev.filter(toast => toast.id !== toastId));
+    }, 3000);
+  };
+
+  // Export Excel
+  const exportToExcel = (data, filename, headers) => {
+    setShowLoading(true);
+    
+    try {
+      // Simuler l'export Excel sans bibliothèques externes
+      // Dans un environnement réel, on utiliserait XLSX
+      const csvContent = [
+        headers.join(','),
+        ...data.map(row => headers.map(header => row[header]).join(','))
+      ].join('\n');
+      
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', `${filename}_${new Date().toISOString().split('T')[0]}.csv`);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      showToast(`Export ${filename} réussi`, "success");
+    } catch (error) {
+      console.error("Erreur lors de l'export Excel:", error);
+      showToast("Erreur lors de l'export", "error");
+    } finally {
+      setShowLoading(false);
+    }
+  };
+
+  const exportClientsToExcel = () => {
+    const data = clients.map(client => ({
+      "Code Client": client.id,
+      "Nom": client.nom,
+      "Email": client.email,
+      "Téléphone": client.telephone,
+      "Adresse": client.adresse,
+      "Solde (€)": client.solde,
+      "Statut": client.statut
+    }));
+    
+    exportToExcel(data, "clients", ["Code Client", "Nom", "Email", "Téléphone", "Adresse", "Solde (€)", "Statut"]);
+  };
+
+  const exportProductsToExcel = () => {
+    const data = produits.map(produit => ({
+      "Référence": produit.reference,
+      "Nom": produit.nom,
+      "Prix (€)": produit.prix,
+      "Stock": produit.stock,
+      "Garantie": produit.garantie,
+      "Statut": produit.statut
+    }));
+    
+    exportToExcel(data, "produits", ["Référence", "Nom", "Prix (€)", "Stock", "Garantie", "Statut"]);
+  };
+
+  const exportFacturesToExcel = () => {
+    const data = factures.map(facture => ({
+      "N° Facture": facture.id,
+      "Client": facture.client,
+      "Date": facture.date,
+      "Montant (€)": facture.montant,
+      "Statut": facture.statut
+    }));
+    
+    exportToExcel(data, "factures", ["N° Facture", "Client", "Date", "Montant (€)", "Statut"]);
+  };
+
+  const exportDevisToExcel = () => {
+    const devisData = [
+      {
+        "N° Devis": "DEV-2024-001",
+        "Client": "SARL TechnoPlus",
+        "Date": "2024-12-10",
+        "Montant (€)": 1500.00,
+        "Statut": "En attente"
+      }
+    ];
+    
+    exportToExcel(devisData, "devis", ["N° Devis", "Client", "Date", "Montant (€)", "Statut"]);
+  };
+
+  const exportDashboardData = () => {
+    const dashboardData = [
+      {
+        "Métrique": "Clients Actifs",
+        "Valeur": 156,
+        "Évolution": "+12%"
+      },
+      {
+        "Métrique": "Devis en Cours", 
+        "Valeur": 24,
+        "Évolution": "+8%"
+      },
+      {
+        "Métrique": "Factures Impayées",
+        "Valeur": 8, 
+        "Évolution": "-3%"
+      },
+      {
+        "Métrique": "CA du Mois",
+        "Valeur": "125,430 €",
+        "Évolution": "+15%"
+      }
+    ];
+    
+    exportToExcel(dashboardData, "tableau_de_bord", ["Métrique", "Valeur", "Évolution"]);
+  };
+
+  const saveCompanySettings = (e) => {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    
+    setCompanySettings(prev => ({
+      ...prev,
+      name: form.get('companyNameInput'),
+      tagline: form.get('companyTaglineInput'),
+      address: form.get('companyAddressInput'),
+      phone: form.get('companyPhoneInput'),
+      email: form.get('companyEmailInput'),
+      siret: form.get('companySiretInput'),
+      tva: form.get('companyTvaInput'),
+      currency: form.get('defaultCurrency'),
+      paymentTerms: form.get('paymentTerms'),
+      invoiceFooter: form.get('invoiceFooterText')
+    }));
+    
+    showToast("Paramètres enregistrés avec succès", "success");
+    setShowSettingsModal(false);
+  };
+
+  const handleClientSubmit = (e) => {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    const newClient = {
+      id: `CLI-${(clients.length + 1).toString().padStart(3, '0')}`,
+      nom: form.get('nom'),
+      email: form.get('email'),
+      telephone: form.get('telephone') || '',
+      adresse: form.get('adresse') || '',
+      solde: 0,
+      statut: "Actif"
+    };
+    
+    setClients(prev => [...prev, newClient]);
+    showToast("Client enregistré avec succès", "success");
+    setShowClientModal(false);
+  };
+
+  const navigationItems = [
+    { id: 'dashboard', label: 'Tableau de Bord', icon: FaTachometerAlt },
+    { id: 'clients', label: 'Clients', icon: FaUsers },
+    { id: 'products', label: 'Produits', icon: FaBoxes },
+    { id: 'devis', label: 'Devis', icon: FaFileInvoice },
+    { id: 'factures', label: 'Factures', icon: FaReceipt }
+  ];
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Indicateur de chargement */}
+      {showLoading && (
+        <div className="fixed top-0 left-0 w-full h-1 bg-primary z-50">
+          <div className="h-full bg-secondary animate-pulse"></div>
+        </div>
+      )}
+
+      {/* Notifications toast */}
+      <div className="fixed top-24 right-4 z-50 space-y-2">
+        {toasts.map(toast => (
+          <div 
+            key={toast.id}
+            className={`bg-${toast.type === 'error' ? 'red' : toast.type === 'success' ? 'green' : 'blue'}-500 text-white px-4 py-2 rounded-lg shadow-lg`}
+          >
+            {toast.message}
+          </div>
+        ))}
+      </div>
+
+      {/* Header avec logo */}
+      <header className="bg-white shadow-lg border-b border-gray-200 sticky top-0 z-40">
+        <div className="container mx-auto px-4">
+          <div className="flex items-center justify-between py-4">
+            <div className="flex items-center space-x-4">
+              <div className="w-12 h-12 bg-primary rounded-lg flex items-center justify-center overflow-hidden">
+                <img 
+                  id="logoPreview" 
+                  src={companySettings.logo || ""} 
+                  alt="Logo entreprise" 
+                  className="w-full h-full object-contain hidden"
+                />
+                <span id="logoPlaceholder" className="text-white font-bold text-xl">
+                  {companySettings.logo ? '' : 'FP'}
+                </span>
+              </div>
+              <div>
+                <h1 id="companyName" className="text-2xl font-bold text-gray-800">{companySettings.name}</h1>
+                <p id="companyTagline" className="text-sm text-gray-600">{companySettings.tagline}</p>
+              </div>
+            </div>
+            <div className="flex items-center space-x-4">
+              <button 
+                onClick={() => setShowSettingsModal(true)}
+                className="bg-white border border-gray-300 px-4 py-2 rounded-lg hover:bg-gray-50 transition-colors"
+              >
+                <FaCog className="mr-2" />Paramètres
+              </button>
+              <div className="text-right">
+                <p className="font-semibold text-gray-800">Admin</p>
+                <p className="text-sm text-gray-600">En ligne</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Navigation principale */}
+      <nav className="bg-primary text-white sticky top-16 z-30">
+        <div className="container mx-auto px-4">
+          <div className="flex space-x-8 py-3 overflow-x-auto">
+            {navigationItems.map(item => (
+              <button
+                key={item.id}
+                onClick={() => setActiveSection(item.id)}
+                className={`flex items-center space-x-2 py-2 px-4 whitespace-nowrap transition-colors ${
+                  activeSection === item.id 
+                    ? 'bg-blue-700 text-white' 
+                    : 'text-white hover:bg-blue-600'
+                }`}
+              >
+                <item.icon />
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </nav>
+
+      <main className="container mx-auto px-4 py-8">
+        {/* Tableau de Bord */}
+        {activeSection === 'dashboard' && (
+          <section className="section active">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold text-gray-800">Tableau de Bord</h2>
+              <div className="flex space-x-2">
+                <button 
+                  onClick={exportDashboardData}
+                  className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+                >
+                  <FaFileExcel className="mr-2" />Exporter Excel
+                </button>
+              </div>
+            </div>
+
+            {/* Cartes de statistiques */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+              <div className="bg-white rounded-lg shadow p-6 border-l-4 border-primary">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-600">Clients Actifs</p>
+                    <p className="text-2xl font-bold text-gray-800">156</p>
+                  </div>
+                  <FaUsers className="text-3xl text-primary" />
+                </div>
+              </div>
+              <div className="bg-white rounded-lg shadow p-6 border-l-4 border-secondary">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-600">Devis en Cours</p>
+                    <p className="text-2xl font-bold text-gray-800">24</p>
+                  </div>
+                  <FaFileInvoice className="text-3xl text-secondary" />
+                </div>
+              </div>
+              <div className="bg-white rounded-lg shadow p-6 border-l-4 border-accent">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-600">Factures Impayées</p>
+                    <p className="text-2xl font-bold text-gray-800">8</p>
+                  </div>
+                  <FaExclamationTriangle className="text-3xl text-accent" />
+                </div>
+              </div>
+              <div className="bg-white rounded-lg shadow p-6 border-l-4 border-warning">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-600">CA du Mois</p>
+                    <p className="text-2xl font-bold text-gray-800">125,430 €</p>
+                  </div>
+                  <FaEuroSign className="text-3xl text-warning" />
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Gestion Clients */}
+        {activeSection === 'clients' && (
+          <section className="section">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold text-gray-800">Gestion des Clients</h2>
+              <div className="flex space-x-2">
+                <button 
+                  onClick={() => setShowClientModal(true)}
+                  className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+                >
+                  <FaPlus className="mr-2" />Nouveau Client
+                </button>
+                <button 
+                  onClick={exportClientsToExcel}
+                  className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors"
+                >
+                  <FaFileExcel className="mr-2" />Excel
+                </button>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-lg shadow overflow-hidden">
+              <div className="p-4 border-b border-gray-200">
+                <div className="flex space-x-4">
+                  <div className="flex-1 relative">
+                    <input 
+                      type="text" 
+                      placeholder="Rechercher un client..." 
+                      className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg"
+                    />
+                    <FaSearch className="absolute left-3 top-3 text-gray-400" />
+                  </div>
+                </div>
+              </div>
+              
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Code</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nom</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Téléphone</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Solde</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {clients.map(client => (
+                      <tr key={client.id}>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{client.id}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{client.nom}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{client.email}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{client.telephone}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{client.solde.toFixed(2)} €</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          <button className="text-blue-600 hover:text-blue-900 mr-3">Voir</button>
+                          <button className="text-gray-600 hover:text-gray-900">Modifier</button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Gestion Produits */}
+        {activeSection === 'products' && (
+          <section className="section">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold text-gray-800">Gestion des Produits</h2>
+              <div className="flex space-x-2">
+                <button className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                  <FaPlus className="mr-2" />Nouveau Produit
+                </button>
+                <button 
+                  onClick={exportProductsToExcel}
+                  className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors"
+                >
+                  <FaFileExcel className="mr-2" />Excel
+                </button>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-lg shadow overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Référence</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nom</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Prix</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Stock</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Garantie</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {produits.map(produit => (
+                      <tr key={produit.id}>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{produit.reference}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{produit.nom}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{produit.prix.toFixed(2)} €</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{produit.stock}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{produit.garantie}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          <button className="text-blue-600 hover:text-blue-900 mr-3">Voir</button>
+                          <button className="text-gray-600 hover:text-gray-900">Modifier</button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Gestion Devis */}
+        {activeSection === 'devis' && (
+          <section className="section">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold text-gray-800">Devis</h2>
+              <div className="flex space-x-2">
+                <button className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                  <FaPlus className="mr-2" />Nouveau Devis
+                </button>
+                <button 
+                  onClick={exportDevisToExcel}
+                  className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors"
+                >
+                  <FaFileExcel className="mr-2" />Excel
+                </button>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-lg shadow p-6 mb-6">
+              <h3 className="text-lg font-semibold mb-4">Créer un Devis Personnalisé</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Client</label>
+                  <select className="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                    <option>Sélectionner un client</option>
+                    {clients.map(client => (
+                      <option key={client.id} value={client.id}>{client.nom}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Date d'échéance</label>
+                  <input type="date" className="w-full px-4 py-2 border border-gray-300 rounded-lg" />
+                </div>
+              </div>
+            </div>
+
+            {/* Aperçu du devis avec logo */}
+            <div className="bg-white rounded-lg shadow p-8">
+              <div className="border-2 border-dashed border-gray-300 p-8 rounded-lg">
+                {/* En-tête avec logo personnalisé */}
+                <div className="flex justify-between items-start mb-8">
+                  <div>
+                    <div className="flex items-center space-x-4 mb-4">
+                      <div className="w-16 h-16 bg-primary rounded-lg flex items-center justify-center overflow-hidden">
+                        <img 
+                          id="invoiceLogoPreview" 
+                          src={companySettings.logo || ""} 
+                          alt="Logo entreprise" 
+                          className="w-full h-full object-contain hidden"
+                        />
+                        <span id="invoiceLogoPlaceholder" className="text-white font-bold text-lg">
+                          {companySettings.logo ? '' : 'FP'}
+                        </span>
+                      </div>
+                      <div>
+                        <h3 id="invoiceCompanyName" className="text-2xl font-bold text-gray-800">{companySettings.name}</h3>
+                        <p id="invoiceCompanyInfo" className="text-gray-600">
+                          {companySettings.address} | {companySettings.phone}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <h2 className="text-3xl font-bold text-primary mb-2">DEVIS</h2>
+                    <p className="text-gray-600">N° DEV-2024-001</p>
+                    <p className="text-gray-600">Date: {new Date().toLocaleDateString('fr-FR')}</p>
+                  </div>
+                </div>
+
+                {/* Corps du devis */}
+                <div className="mb-8">
+                  <table className="w-full border-collapse">
+                    <thead>
+                      <tr className="bg-gray-50">
+                        <th className="border border-gray-300 px-4 py-2 text-left">Description</th>
+                        <th className="border border-gray-300 px-4 py-2 text-center">Quantité</th>
+                        <th className="border border-gray-300 px-4 py-2 text-right">Prix Unitaire</th>
+                        <th className="border border-gray-300 px-4 py-2 text-right">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td className="border border-gray-300 px-4 py-2">Produit Exemple</td>
+                        <td className="border border-gray-300 px-4 py-2 text-center">2</td>
+                        <td className="border border-gray-300 px-4 py-2 text-right">150,00 €</td>
+                        <td className="border border-gray-300 px-4 py-2 text-right">300,00 €</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Pied de page personnalisé */}
+                <div className="border-t border-gray-300 pt-4">
+                  <p id="invoiceFooter" className="text-sm text-gray-600 text-center">
+                    {companySettings.invoiceFooter}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Gestion Factures */}
+        {activeSection === 'factures' && (
+          <section className="section">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold text-gray-800">Factures</h2>
+              <div className="flex space-x-2">
+                <button className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                  <FaPlus className="mr-2" />Nouvelle Facture
+                </button>
+                <button 
+                  onClick={exportFacturesToExcel}
+                  className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors"
+                >
+                  <FaFileExcel className="mr-2" />Excel
+                </button>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-lg shadow overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">N° Facture</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Client</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Montant</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Statut</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {factures.map(facture => (
+                      <tr key={facture.id}>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{facture.id}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{facture.client}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {new Date(facture.date).toLocaleDateString('fr-FR')}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{facture.montant.toFixed(2)} €</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm">
+                          <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                            facture.statut === 'Payée' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+                          }`}>
+                            {facture.statut}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          <button className="text-blue-600 hover:text-blue-900 mr-3">Voir</button>
+                          <button className="text-gray-600 hover:text-gray-900">Modifier</button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        )}
+      </main>
+
+      {/* Modal Paramètres Entreprise */}
+      {showSettingsModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-semibold">Paramètres de l'Entreprise</h3>
+              <button 
+                onClick={() => setShowSettingsModal(false)}
+                className="text-gray-500 hover:text-gray-700"
+              >
+                <FaTimes />
+              </button>
+            </div>
+
+            <form id="companySettingsForm" onSubmit={saveCompanySettings} className="space-y-6">
+              {/* Section Logo */}
+              <div>
+                <h4 className="font-semibold mb-4">Logo de l'Entreprise</h4>
+                <div className="flex items-center space-x-6">
+                  <div className="w-24 h-24 bg-gray-100 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden">
+                    <img 
+                      id="settingsLogoPreview" 
+                      src={companySettings.logo || ""} 
+                      alt="Logo preview" 
+                      className="w-full h-full object-contain hidden"
+                    />
+                    <div id="settingsLogoPlaceholder" className="text-center">
+                      <FaBuilding className="text-2xl text-gray-400 mb-2" />
+                      <p className="text-xs text-gray-500">Logo</p>
+                    </div>
+                  </div>
+                  <div className="flex-1">
+                    <input 
+                      type="file" 
+                      id="logoUpload" 
+                      accept="image/*" 
+                      className="hidden" 
+                      onChange={handleLogoUpload}
+                    />
+                    <button 
+                      type="button" 
+                      onClick={() => document.getElementById('logoUpload').click()}
+                      className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+                    >
+                      <FaUpload className="mr-2" />Choisir un logo
+                    </button>
+                    <p className="text-sm text-gray-500 mt-2">Formats supportés: JPG, PNG, SVG (max. 2MB)</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Informations Entreprise */}
+              <div>
+                <h4 className="font-semibold mb-4">Informations de l'Entreprise</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Nom de l'entreprise *</label>
+                    <input 
+                      type="text" 
+                      name="companyNameInput" 
+                      defaultValue={companySettings.name} 
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg" 
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Slogan</label>
+                    <input 
+                      type="text" 
+                      name="companyTaglineInput" 
+                      defaultValue={companySettings.tagline} 
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                    />
+                  </div>
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Adresse</label>
+                    <textarea 
+                      name="companyAddressInput" 
+                      defaultValue={companySettings.address} 
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg" 
+                      rows="3"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Téléphone</label>
+                    <input 
+                      type="tel" 
+                      name="companyPhoneInput" 
+                      defaultValue={companySettings.phone} 
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                    <input 
+                      type="email" 
+                      name="companyEmailInput" 
+                      defaultValue={companySettings.email} 
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">SIRET</label>
+                    <input 
+                      type="text" 
+                      name="companySiretInput" 
+                      defaultValue={companySettings.siret} 
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">TVA Intra.</label>
+                    <input 
+                      type="text" 
+                      name="companyTvaInput" 
+                      defaultValue={companySettings.tva} 
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Paramètres Facturation */}
+              <div>
+                <h4 className="font-semibold mb-4">Paramètres de Facturation</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Devise par défaut</label>
+                    <select 
+                      name="defaultCurrency" 
+                      defaultValue={companySettings.currency} 
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                    >
+                      <option value="EUR">Euro (€)</option>
+                      <option value="XOF">Franc CFA (FCFA)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Conditions de paiement</label>
+                    <input 
+                      type="text" 
+                      name="paymentTerms" 
+                      defaultValue={companySettings.paymentTerms} 
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                    />
+                  </div>
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Pied de page factures/devis</label>
+                    <textarea 
+                      name="invoiceFooterText" 
+                      defaultValue={companySettings.invoiceFooter} 
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg" 
+                      rows="2"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex space-x-2 pt-4">
+                <button 
+                  type="button" 
+                  onClick={() => setShowSettingsModal(false)}
+                  className="flex-1 bg-gray-200 text-gray-700 py-2 rounded hover:bg-gray-300 transition-colors"
+                >
+                  Annuler
+                </button>
+                <button 
+                  type="submit" 
+                  className="flex-1 bg-primary text-white py-2 rounded hover:bg-blue-700 transition-colors"
+                >
+                  Enregistrer
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Nouveau Client */}
+      {showClientModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg p-6 w-full max-w-2xl">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-semibold">Nouveau Client</h3>
+              <button 
+                onClick={() => setShowClientModal(false)}
+                className="text-gray-500 hover:text-gray-700"
+              >
+                <FaTimes />
+              </button>
+            </div>
+            <form id="clientForm" onSubmit={handleClientSubmit} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Nom *</label>
+                  <input 
+                    type="text" 
+                    name="nom" 
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg" 
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Email *</label>
+                  <input 
+                    type="email" 
+                    name="email" 
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg" 
+                    required
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Téléphone</label>
+                  <input 
+                    type="tel" 
+                    name="telephone" 
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Adresse</label>
+                  <input 
+                    type="text" 
+                    name="adresse" 
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  />
+                </div>
+              </div>
+              <div className="flex space-x-2 pt-4">
+                <button 
+                  type="button" 
+                  onClick={() => setShowClientModal(false)}
+                  className="flex-1 bg-gray-200 text-gray-700 py-2 rounded hover:bg-gray-300 transition-colors"
+                >
+                  Annuler
+                </button>
+                <button 
+                  type="submit" 
+                  className="flex-1 bg-primary text-white py-2 rounded hover:bg-blue-700 transition-colors"
+                >
+                  Enregistrer
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default App;
